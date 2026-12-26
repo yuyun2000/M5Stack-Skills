@@ -1,6 +1,7 @@
 # Atomic TFCard Base
 
-This is the driver library for the Atomic TFCard Base, which is used to mount TFCard.
+`AtomicTFCardBase` mounts a microSD card in the Atomic TFCard Base
+at `/sd`.
 
 Support the following products:
 
@@ -10,7 +11,11 @@ Support the following products:
 
 #### TFCard mount
 
-This example demonstrates how to read/create a directory using Atomic TFCard Base.
+The example lists `/sd` and checks for an entry named `sdcard_test`.
+If a file or directory with that name already exists, the example
+prints a message and skips the test. Otherwise, it creates the
+directory, checks its type and removes the new empty directory after
+one second.
 
 ```python
 import os, sys, io
@@ -31,17 +36,19 @@ def setup():
     base_tfcard = AtomicTFCardBase(slot=3, width=1, sck=7, miso=8, mosi=6, freq=1000000)
     os.chdir("/sd")
     print((str("Current dir:") + str((os.getcwd()))))
-    print((str("list /sd/dir: ") + str((os.listdir("/sd/")))))
-    if not ("sdcard_test" in os.listdir("/sd/")):  # noqa: E713
-        print("Try create 'sdcard_test' directory in /sd/")
+    print(str("Files in /sd/: ") + str(os.listdir("/sd/")))
+    if "sdcard_test" not in os.listdir("/sd/"):
+        print("Creating 'sdcard_test' in /sd/")
         os.mkdir("/sd/sdcard_test")
-    print((str("'sdcard_test' is directory?:") + str((os.stat("/sd/sdcard_test")[0] == 0x4000))))
-    print((str("'sdcard_test' is file?:") + str((os.stat("/sd/sdcard_test")[0] == 0x8000))))
-    print("Delay 1s to delete 'sdcard_test' directory")
-    time.sleep(1)
-    os.rmdir("/sd/sdcard_test")
-    if not ("sdcard_test" in os.listdir("/sd/")):  # noqa: E713
-        print("Directory 'sdcard_test' deleted successfully")
+        print(str("'sdcard_test' is a directory: ") + str(os.stat("/sd/sdcard_test")[0] == 0x4000))
+        print(str("'sdcard_test' is a file: ") + str(os.stat("/sd/sdcard_test")[0] == 0x8000))
+        print("Removing the new directory in 1 second")
+        time.sleep(1)
+        os.rmdir("/sd/sdcard_test")
+        if "sdcard_test" not in os.listdir("/sd/"):
+            print("Directory 'sdcard_test' deleted successfully")
+    else:
+        print("Skipping /sd/sdcard_test: the name is already in use")
 
 def loop():
     global title0, base_tfcard
@@ -63,18 +70,18 @@ if __name__ == "__main__":
 
 Example output:
 
-    Files in the /sd directory.
+    The list of entries in `/sd`, followed by the test results or a
+    message that the name is already in use.
 
 ## **API**
 
-#### function AtomicTFCardBase
+#### AtomicTFCardBase
 
 ### `AtomicTFCardBase(slot=1, width=1, cd=None, wp=None, sck=None, miso=None, mosi=None, cs=None, freq=20000000)`
 
-    This function is only used to initialize and mount the SD card to
-    the /sd directory, and to try to unmount the existing SD card before
-    mounting it. Other file operations (such as reading/writing files,
-    creating directories, etc.) need to be performed by the os module.
+    This function is an alias of `hardware.SDCard <SDCard>`.
+    It mounts the card and returns `None`. Use `open()` to read and
+    write files and `os` for directory operations. See
 
     - Parameter `slot` (`int`): Which of the available interfaces to use. The default value is 1.
     - Parameter `width` (`int`): The bus width for the SD/MMC interface. The default value is 1.
@@ -88,8 +95,13 @@ Example output:
 
     - Returns: None
 
+    Mount a card on AtomS3R with the same SPI settings as the example
+    above.
+
 ```python
 from base import AtomicTFCardBase
-base_tfcard = AtomicTFCardBase(slot=3, width=1, sck=7, miso=8, mosi=6, freq=20000000)
+import os
+
+AtomicTFCardBase(slot=3, width=1, sck=7, miso=8, mosi=6, freq=1000000)
+print(os.listdir("/sd"))
 ```
-    See `micropython:os` -- basic "operating system" for more details.

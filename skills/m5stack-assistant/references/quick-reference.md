@@ -1,6 +1,6 @@
-# M5Stack Arduino 编程参考
+# M5Stack Arduino quick reference
 
-## 常用设备型号
+## Common devices
 
 - M5Stack Core (Basic/Gray/Fire)
 - M5StickC/CPlus
@@ -11,35 +11,35 @@
 - M5Dial
 - M5Stamp
 
-## 核心库依赖
+## Board library headers
 
 ```cpp
-#include <M5Stack.h>          // 经典Core系列
+#include <M5Stack.h>          // Classic Core series
 #include <M5StickC.h>         // M5StickC
 #include <M5StickCPlus.h>     // M5StickCPlus
 #include <M5Core2.h>          // Core2
 #include <M5CoreS3.h>         // CoreS3
-#include <M5Atom.h>           // Atom系列
+#include <M5Atom.h>           // Atom series
 ```
 
-## 基础结构
+## Basic sketch
 
 ```cpp
 #include <M5Stack.h>
 
 void setup() {
-  M5.begin();  // 初始化M5Stack
+  M5.begin();  // Initialize M5Stack
 }
 
 void loop() {
-  M5.update(); // 更新按键状态
-  // 你的代码
+  M5.update(); // Update button states
+  // Application logic
 }
 ```
 
-## 常用API
+## Common APIs
 
-### 屏幕操作
+### Display
 ```cpp
 M5.Lcd.print("Hello");
 M5.Lcd.setCursor(x, y);
@@ -48,15 +48,15 @@ M5.Lcd.setTextColor(color);
 M5.Lcd.fillScreen(color);
 ```
 
-### 按键操作
+### Buttons
 ```cpp
-M5.BtnA.wasPressed()  // A键刚按下
-M5.BtnB.wasPressed()  // B键刚按下
-M5.BtnC.wasPressed()  // C键刚按下
+M5.BtnA.wasPressed()  // Button A was just pressed
+M5.BtnB.wasPressed()  // Button B was just pressed
+M5.BtnC.wasPressed()  // Button C was just pressed
 ```
 
-## 查询资源
+## Resources
 
 - GitHub: https://github.com/m5stack
-- 官方文档: https://docs.m5stack.com
-- 示例库: File -> Examples -> M5Stack
+- Documentation: https://docs.m5stack.com
+- Examples: File -> Examples -> M5Stack

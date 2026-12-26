@@ -5,7 +5,7 @@ M5Scale is a widget that can be used to create scales in the user interface. Sca
 
 ## MicroPython Example
 
-#### scroll example
+#### scale example
 
 This example demonstrates how to create a scale widget with a range of values and custom styling.
 
@@ -81,7 +81,7 @@ Create a scale object.
 - Parameter `end_pos` (`int`): The ending position of the scale.
 - Parameter `tick_count` (`int`): The total number of ticks on the scale.
 - Parameter `tick_every` (`int`): The interval between major ticks on the scale.
-- Parameter `mode` (`int`): The mode of the scale. It can be one of the following:
+- Parameter `show_mode` (`int`): The mode of the scale. It can be one of the following:
 
     Options:
 
@@ -94,12 +94,16 @@ Create a scale object.
 
 - Parameter `parent` (`lv.obj`): The parent object to attach the scale to. If not specified, the scale will be attached to the default screen.
 
+An unsupported `show_mode` raises `ValueError`.
+
 ```python
+import m5ui
 from m5ui import M5Scale
 import lvgl as lv
 
 m5ui.init()
-scale_0 = M5Scale(x=10, y=10, w=200, h=20, start_pos=0, end_pos=100, tick_count=11, tick_every=2, mode=lv.scale.MODE.HORIZONTAL_TOP, parent=page0)
+page0 = m5ui.M5Page()
+scale_0 = M5Scale(x=10, y=10, w=200, h=20, start_pos=0, end_pos=100, tick_count=11, tick_every=2, show_mode=lv.scale.MODE.HORIZONTAL_TOP, parent=page0)
 ```
 
 ### `set_mode`
@@ -161,11 +165,11 @@ scale_0.set_total_tick_count(11)
 ```python
 scale_0.set_label_show(True)
 ```
-### `set_mode(show_mode)`
+### `set_mode(mode)`
 
         Set the display mode of the scale.
 
-        - Parameter `show_mode` (`int`): The display mode.
+        - Parameter `mode` (`int`): The display mode.
 
             Optional:
 
@@ -176,8 +180,10 @@ scale_0.set_label_show(True)
                 - `lv.scale.MODE.ROUND_INNER`: Round inner scale.
                 - `lv.scale.MODE.ROUND_OUTER`: Round outer scale.
 
+        An unsupported mode raises `ValueError`.
+
 ```python
-scale_0.set_mode(lv.SCALE.MODE.HORIZONTAL_TOP)
+scale_0.set_mode(lv.scale.MODE.HORIZONTAL_TOP)
 ```
 ### `set_text_src(text_src)`
 

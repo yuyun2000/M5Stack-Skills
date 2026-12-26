@@ -85,7 +85,7 @@ def json_payload(raw: bytes) -> Any:
     try:
         return json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ApiError("服务器返回的内容不是有效 JSON") from exc
+        raise ApiError("The server did not return valid JSON") from exc
 
 
 def payload_message(payload: Any) -> str | None:
@@ -110,6 +110,23 @@ class FirmwareApi:
             raise ApiError("base URL must start with http:// or https://")
         self.base_url = base_url
         self.timeout = timeout
+        self.catalog = None
+        self.web = self.base_url == "https://burner.m5stack.com"
+
+    def close(self):
+        if self.catalog:
+            self.catalog.close()
+
+    def read_page(self, path, params, headers):
+        from public_catalog import PublicCatalog, CatalogError
+        if self.catalog is None:
+            self.catalog = PublicCatalog(self.timeout)
+        try:
+            return self.catalog.get(path, compact_params(params or {}), (headers or {}).get("language","US"))
+        except CatalogError as exc:
+            raise ApiError(str(exc), status=exc.status, payload=exc.payload) from exc
+        except Exception as exc:
+            raise ApiError(f"Public catalog unavailable ({type(exc).__name__}). Check browser setup and try again.") from None
 
     def get(
         self,
@@ -118,6 +135,16 @@ class FirmwareApi:
         params: Mapping[str, Any] | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Any:
+        if self.web:
+            if path == "/api/v1/firmwares/recommended" or re.fullmatch(
+                r"/api/v1/firmwares/[^/]+/comments", path
+            ):
+                raise ApiError(
+                    "This legacy feed is unavailable on the public site. "
+                    "Use a compatible read-only deployment for this command.",
+                    payload={"code": "UNSUPPORTED_PUBLIC_FEED"},
+                )
+            return check_response(path, self.read_page(path, params, headers))
         query = urlencode(compact_params(params or {}))
         url = f"{self.base_url}/{path.lstrip('/')}"
         if query:
@@ -143,17 +170,32 @@ class FirmwareApi:
             raise ApiError(message, status=exc.code, payload=payload) from exc
         except (URLError, TimeoutError, HTTPException, OSError) as exc:
             reason = getattr(exc, "reason", None) or str(exc)
-            raise ApiError(f"网络请求失败: {reason}") from exc
+            raise ApiError(f"Network request failed: {reason}") from exc
 
         if status < 200 or status >= 300:
             raise ApiError(f"HTTP {status}", status=status)
         payload = json_payload(raw)
         if isinstance(payload, Mapping):
             code = payload.get("code")
-            if isinstance(code, int) and code >= 400:
+            if code is not None and str(code) not in ("0","200"):
+                code = int(code) if str(code).isdecimal() else status
                 message = payload_message(payload) or f"API code {code}"
                 raise ApiError(message, status=code, payload=payload)
-        return payload
+        return check_response(path, payload, status)
+
+
+def check_response(path, payload, status=None):
+    if not isinstance(payload, Mapping):
+        raise ApiError("Invalid catalog response", status=status)
+    data = payload.get("rows", payload.get("data"))
+    detail = re.fullmatch(r"/api/v1/(?:devices/by-slug|developers|firmwares)/[^/]+", path)
+    if detail and path != "/api/v1/firmwares/recommended":
+        valid = isinstance(data, Mapping) and bool(data)
+    else:
+        valid = isinstance(data, list) and all(isinstance(row, Mapping) for row in data)
+    if not valid:
+        raise ApiError("Missing or invalid catalog data", status=status)
+    return payload
 
 
 def list_data(payload: Any) -> list[Mapping[str, Any]]:
@@ -377,7 +419,7 @@ def matched_terms(haystack: str, terms: Iterable[str]) -> list[str]:
 def classify_intent(record: Mapping[str, Any], intent: str) -> dict[str, Any]:
     """Classify a catalog record using its functional description, not only tags."""
     if intent != "ai":
-        raise ApiError(f"不支持的查询意图: {intent}")
+        raise ApiError(f"Unsupported intent: {intent}")
 
     name = normalize(record.get("firmwareName"))
     content = normalize(
@@ -403,15 +445,15 @@ def classify_intent(record: Mapping[str, Any], intent: str) -> dict[str, Any]:
             "matched": True,
             "confidence": confidence,
             "signals": signals[:8],
-            "reason": "名称或功能描述显示这是 AI/语音/大模型项目",
+            "reason": "The name or description indicates AI, voice or language model features",
         }
 
     if authoring_signals:
-        reason = "只提到项目由 ChatGPT/Claude 辅助编写，没有发现固件提供 AI 功能"
+        reason = "AI-assisted development only. No AI feature was identified in the firmware"
     elif category_signal:
-        reason = "仓库分类标为 AI，但名称和功能描述没有发现 AI 功能信号"
+        reason = "The AI category is unconfirmed by the name and description"
     else:
-        reason = "名称和功能描述没有发现 AI 功能信号"
+        reason = "No AI feature identified in the name or description"
     return {
         "matched": False,
         "confidence": "none",
@@ -456,30 +498,30 @@ def recommendation_profile(record: Mapping[str, Any], *, include_baseline: bool)
         haystack,
         ("music", "synth", "sequencer", "recorder", "midi", "wav", "mp3", "音乐", "录音"),
     ):
-        add("音乐/媒体", 18, "声音、录音、合成器或媒体玩法明确")
+        add("Music and media", 18, "Audio, recording, synthesis or playback features")
     ai_classification = classify_intent(record, "ai")
     if ai_classification["matched"]:
-        add("AI/语音", 18, "功能描述明确包含 AI、语音或大模型交互")
+        add("AI and voice", 18, "AI, voice or language model interaction in the description")
     elif "AI & Assistants" in categories:
-        add("AI/语音", 4, "仓库分类标为 AI，但功能描述信号不足")
+        add("AI and voice", 4, "AI category with limited supporting description")
     if "UI & Launcher" in categories or "launcher" in haystack:
-        add("启动器", 20, "适合管理和切换多个固件")
+        add("Launcher", 20, "Manage or switch firmware")
     if "Games" in categories or contains_any(haystack, ("game", "emulator", "chess", "tetris", "reversi", "pong", "模拟器", "仙剑")):
-        add("游戏/模拟器", 18, "游戏或模拟器属性明确")
+        add("Games and emulation", 18, "Game or emulator features")
     if contains_any(haystack, ("ssh", "vt100", "micropython", "shell", "scp")):
-        add("开发终端", 18, "能把设备当终端或脚本环境使用")
+        add("Development", 18, "Terminal or scripting features")
     if contains_any(haystack, ("uvc", "screen streamer", "capture", "hdmi")):
-        add("显示/采集", 16, "能扩展成显示、采集或串流工具")
+        add("Display and capture", 16, "Display, capture or streaming features")
     if contains_any(haystack, ("clock", "weather", "matrix", "dashboard", "gpsdo", "ntp", "moon", "月相", "时钟")):
-        add("桌面信息屏", 14, "适合长期摆桌面显示状态信息")
+        add("Dashboard", 14, "Desktop status display")
     if "Network & Communication" in categories or contains_any(
         haystack,
         ("wi-fi", "wifi", "recon", "hid", "rf", "gnss", "gps", "uart", "bluetooth"),
     ):
-        add("网络/硬件", 12, "偏硬件、网络或外设实验")
+        add("Networking and hardware", 12, "Hardware, networking or peripheral experiments")
     if record.get("sourceUrl"):
         base_score += 4
-        source_reason = "有源码或项目链接，方便确认用法"
+        source_reason = "Project or source link available"
 
     lowered_name = normalize(name)
     baseline = any(pattern in lowered_name for pattern in BASELINE_NAME_PATTERNS)
@@ -506,31 +548,31 @@ def recommendation_profile(record: Mapping[str, Any], *, include_baseline: bool)
     )
     if sd_signal:
         add_need(
-            "需要准备 microSD/SD 卡"
+            "Requires a microSD or SD card"
             if sd_required
-            else "可能需要准备 microSD/SD 卡"
+            else "May require a microSD or SD card"
         )
     if contains_any(haystack, ("rom", "macintosh", "classic mac", "pal", "仙剑", ".nes", "游戏资源")):
-        add_need("需要自备合法 ROM/游戏资源")
+        add_need("Supply legally obtained ROMs or game assets")
     if contains_any(
         haystack,
         ("external keyboard", "usb keyboard", "bluetooth keyboard", "外接键盘", "外部键盘"),
     ):
-        add_need("外接键盘可能会明显提升体验")
+        add_need("An external keyboard may help")
     if contains_any(haystack, ("gemini",)):
-        add_need("需要配置 Gemini API Key")
+        add_need("Requires a Gemini API key")
     elif contains_any(
         haystack, ("set mimo key", "model service", "openai-compatible")
     ):
-        add_need("需要配置模型服务凭据")
+        add_need("Requires model service credentials")
     elif not contains_any(haystack, ("groq", "ollama")) and contains_any(
         haystack, ("api key", "openweathermap")
     ):
-        add_need("需要配置第三方 API Key")
+        add_need("Requires a third-party API key")
     if contains_any(haystack, ("groq",)):
-        add_need("需要配置 Groq API Key")
+        add_need("Requires a Groq API key")
     if contains_any(haystack, ("ollama",)):
-        add_need("需要可访问的 Ollama 服务")
+        add_need("Requires an accessible Ollama server")
     network_signal = contains_any(
         haystack, ("wi-fi", "wifi", "captive portal", "setup ap", "联网", "network")
     )
@@ -542,18 +584,18 @@ def recommendation_profile(record: Mapping[str, Any], *, include_baseline: bool)
     )
     if ai_classification["matched"] and (network_signal or remote_ai_signal):
         add_need(
-            "部分功能需要 Wi-Fi/网络连接"
+            "Some features need network access"
             if offline_ai_signal and not remote_ai_signal
-            else "需要 Wi-Fi/网络连接"
+            else "Requires network access"
         )
     if contains_any(haystack, ("serial", "115200 baud")):
-        add_need("首次配置可能需要通过串口")
+        add_need("Initial setup may require a serial connection")
     if contains_any(haystack, ("xiaozhi", "小智")):
-        add_need("语音助手功能可能需要联网或平台绑定")
+        add_need("Voice features may require network access or account linking")
     if contains_any(haystack, ("model.bin", "model bin")):
-        add_need("需要按项目说明准备模型文件")
+        add_need("Supply the model files listed by the project")
     if contains_any(haystack, ("uvc", "capture", "hdmi", "gpsdo", "gnss", "rf", "gamepad", "usb")):
-        add_need("可能需要对应外设/模块")
+        add_need("May require additional peripherals or modules")
 
     selected_features = sorted(features, key=lambda item: item[1], reverse=True)[:3]
     score = base_score + sum(points for _kind, points, _reason in selected_features)
@@ -562,13 +604,13 @@ def recommendation_profile(record: Mapping[str, Any], *, include_baseline: bool)
     if source_reason:
         reasons.append(source_reason)
     if baseline and not include_baseline:
-        reasons.append("偏官方演示、底层组件或测试固件，默认降权")
+        reasons.append("Demo, component or test firmware scored lower by default")
     if not reasons:
-        reasons.append("分类或描述较少，需打开详情页进一步确认")
+        reasons.append("Limited metadata. Check the project details")
 
     return {
         "score": score,
-        "kind": " / ".join(kinds) if kinds else "待确认",
+        "kind": " / ".join(kinds) if kinds else "Unconfirmed",
         "why": "；".join(reasons[:3]),
         "needs": needs,
         "baseline": baseline,
@@ -584,6 +626,8 @@ def resolve_catalog_id(
     label: str,
 ) -> str:
     needle = normalize(value)
+    if not needle:
+        raise ApiError(f"Enter a {label} name or ID")
     exact: list[Mapping[str, Any]] = []
     for item in items:
         candidates = [item.get(key) for key in (*id_keys, *name_keys)]
@@ -598,14 +642,14 @@ def resolve_catalog_id(
             str(item.get(name_keys[0]) or item.get(id_keys[0]))
             for item in exact[:5]
         )
-        raise ApiError(f"{label}匹配到多个结果: {names}")
+        raise ApiError(f"Multiple matches for {label}: {names}")
     suggestions = [
         str(item.get(name_keys[0]) or item.get(id_keys[0]))
         for item in items
         if needle in normalize(item.get(name_keys[0]))
     ]
-    suffix = f"。可选值: {', '.join(suggestions[:5])}" if suggestions else ""
-    raise ApiError(f"未找到{label}: {value}{suffix}")
+    suffix = f". Suggestions: {', '.join(suggestions[:5])}" if suggestions else ""
+    raise ApiError(f"Unknown {label}: {value}{suffix}")
 
 
 def resolve_device_id(api: FirmwareApi, value: str) -> str:
@@ -615,7 +659,7 @@ def resolve_device_id(api: FirmwareApi, value: str) -> str:
         value,
         id_keys=("deviceId",),
         name_keys=("deviceName", "deviceCode", "deviceSlug"),
-        label="设备",
+        label="device",
     )
 
 
@@ -629,7 +673,7 @@ def resolve_category_id(api: FirmwareApi, value: str, language: str) -> str:
         value,
         id_keys=("categoryId",),
         name_keys=("categoryName", "categoryCode"),
-        label="分类",
+        label="category",
     )
 
 
@@ -684,7 +728,7 @@ def fetch_all_firmware_rows(
         page += 1
 
     total = reported_total if reported_total is not None else len(rows)
-    return rows, total, reported_total is not None and len(rows) < reported_total
+    return rows, total, (reported_total is not None and len(rows) < reported_total) or (reported_total is None and page > 100)
 
 
 def command_intent_search(api: FirmwareApi, args: argparse.Namespace) -> Any:
@@ -800,7 +844,7 @@ def command_intent_search(api: FirmwareApi, args: argparse.Namespace) -> Any:
 
     return {
         "code": 200,
-        "msg": "意图查询成功",
+        "msg": "Intent search complete",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "intent": args.intent,
         "device": device_info,
@@ -921,7 +965,7 @@ def command_recommend_device(api: FirmwareApi, args: argparse.Namespace) -> Any:
         args.device_name,
         id_keys=("deviceId",),
         name_keys=("deviceName", "deviceCode", "deviceSlug"),
-        label="设备",
+        label="device",
     )
     device_info = next(
         (item for item in devices if str(item.get("deviceId")) == str(device_id)),
@@ -1013,7 +1057,7 @@ def command_recommend_device(api: FirmwareApi, args: argparse.Namespace) -> Any:
 
     return {
         "code": 200,
-        "msg": "聚合查询成功",
+        "msg": "Recommendations ready",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "device": device_info,
         "total": total,
@@ -1376,6 +1420,11 @@ def error_output(exc: ApiError, output_format: str, pretty: bool) -> None:
     }
     if exc.request_id:
         report["requestId"] = exc.request_id
+    if isinstance(exc.payload, Mapping):
+        report["code"] = exc.payload.get("code")
+        data = exc.payload.get("data")
+        if isinstance(data, Mapping) and data.get("errorCode"):
+            report["errorCode"] = data["errorCode"]
     if output_format == "json":
         print(
             json.dumps(
@@ -1386,7 +1435,8 @@ def error_output(exc: ApiError, output_format: str, pretty: bool) -> None:
         )
     else:
         suffix = f" requestId={exc.request_id}" if exc.request_id else ""
-        print(f"Error: {exc}{suffix}", file=sys.stderr)
+        status = f" ({exc.status})" if exc.status else ""
+        print(f"Error{status}: {exc}{suffix}", file=sys.stderr)
 
 
 def add_output_options(parser: argparse.ArgumentParser) -> None:
@@ -1494,7 +1544,7 @@ def build_parser() -> argparse.ArgumentParser:
     uiflow2 = subparsers.add_parser("uiflow2", help="List the latest UIFlow2 firmware")
     add_output_options(uiflow2)
 
-    recommended = subparsers.add_parser("recommended", help="List recommended firmware")
+    recommended = subparsers.add_parser("recommended", help="List recommended firmware (compatible API only)")
     recommended.add_argument("--limit", type=bounded_int(100), default=6)
     add_output_options(recommended)
 
@@ -1503,7 +1553,7 @@ def build_parser() -> argparse.ArgumentParser:
     ranking.add_argument("--limit", type=bounded_int(100), default=10)
     add_output_options(ranking)
 
-    comments = subparsers.add_parser("comments", help="List public firmware comments")
+    comments = subparsers.add_parser("comments", help="List public firmware comments (compatible API only)")
     comments.add_argument("firmware_id")
     add_page_options(comments)
     add_output_options(comments)
@@ -1551,7 +1601,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         api = FirmwareApi(args.base_url, args.timeout)
-        payload = COMMANDS[args.command](api, args)
+        try:
+            payload = COMMANDS[args.command](api, args)
+        finally:
+            api.close()
     except ApiError as exc:
         error_output(exc, args.output_format, args.pretty)
         return 2

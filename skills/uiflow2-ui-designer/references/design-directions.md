@@ -10,7 +10,7 @@
 1. 用一句话写清页面目标，例如“让操作员 2 秒内看出报警和停机入口”。
 2. 标出一个主视觉焦点、一个主操作和最多两个次级信息组。
 3. 从下方选择一个方向，再按内容选择布局变体。
-4. 定义背景、表面、主强调色、可选辅助强调色、文本和状态色。
+4. 默认用 [aesthetics.md](aesthetics.md) 的仪器风 token（BG / INK / DIM / FAINT / RULE / SIGNAL / ALERT）；只有方向确实需要时才换深浅或信号色。
 5. 用实际存在的语义控件实现；风格不能成为使用未文档化 API 的理由。
 
 ## 布局变体
@@ -89,6 +89,24 @@
 - **控件**：`M5Scale`、`M5Arc`、`M5Chart`、`M5Bar`、`M5Line`、
   `M5Canvas` 和少量语义操作控件。
 - **避免**：模拟浏览器 glow/blur、三种以上霓虹色、装饰线遮挡数据、蓝底蓝字。
+
+## 与默认仪器风的关系
+
+[aesthetics.md](aesthetics.md) 的仪器风是默认风格，它的结构规则（一个读数、信号色最多一处、
+没有盒子、一条左对齐线）对上面所有方向都适用。方向只调整三件事：深浅、信号色和信息密度。
+用户没有指定风格时，按下表在仪器风内部调整，不换成另一套视觉语言。
+
+| 方向 | 深浅 | SIGNAL 建议 | 起点示例 | 密度 |
+| --- | --- | --- | --- | --- |
+| Minimal Status | 深色；EPD 用浅色 | 默认橙 | theme-kit.py | 最低：读数 + 刻度 |
+| Dark Dashboard | 深色 | 默认橙或青 `0x2EC4B6` | dashboard-hero.py | 读数 + 趋势 + ≤ 3 个次要读数 |
+| Light Control | 浅色 | 默认橙 | m5ui-themed-controls.py | 行式控件，一行一个 |
+| Industrial HMI | 深色 | 黄 `0xF5C400`；告警用 ALERT | menu-list.py | 较高：编号列表、数值列右对齐 |
+| Appliance Friendly | 深色 | 默认橙 | round-gauge.py / loading-transition.py | 低：一个大读数 + 进度 |
+| Futuristic HUD | 深色 | 青 `0x2EC4B6` | round-gauge.py | 刻度更密，仍只一种信号色 |
+
+用户明确要求其他风格（例如“可爱”“彩色”“卡片式”）时，以用户为准，但仍保留“一个读数”和
+“颜色只给需要注意的东西”。
 
 ## Anti-Sameness
 

@@ -1644,168 +1644,64 @@ stp2 = StampTimerPower2(i2c)
 ```
 ### Constants
 
-    - - Constant
-      - Value
-      - Meaning
-    - - `StampTimerPower2.PIN_FUNCTION_GPIO`
-      - 0
-      - Normal GPIO function.
-    - - `StampTimerPower2.PIN_FUNCTION_IRQ`
-      - 1
-      - Active-low IRQ output function.
-    - - `StampTimerPower2.PIN_FUNCTION_WAKE`
-      - 2
-      - Power-off wake input function.
-    - - `StampTimerPower2.PIN_FUNCTION_OTHER`
-      - 3
-      - ADC, PWM, NeoPixel, or another alternate function.
-    - - `StampTimerPower2.GPIO_MODE_IN`
-      - 0
-      - Digital input mode.
-    - - `StampTimerPower2.GPIO_MODE_OUT`
-      - 1
-      - Push-pull output mode.
-    - - `StampTimerPower2.GPIO_MODE_OPEN_DRAIN`
-      - 2
-      - Open-drain output mode.
-    - - `StampTimerPower2.GPIO_PULL_NONE`
-      - 0
-      - No internal pull resistor.
-    - - `StampTimerPower2.GPIO_PULL_UP`
-      - 1
-      - Internal pull-up enabled.
-    - - `StampTimerPower2.GPIO_PULL_DOWN`
-      - 2
-      - Internal pull-down enabled.
-    - - `StampTimerPower2.DRIVE_PUSH_PULL`
-      - 0
-      - Push-pull drive.
-    - - `StampTimerPower2.DRIVE_OPEN_DRAIN`
-      - 1
-      - Open-drain drive.
-    - - `StampTimerPower2.POWER_SOURCE_NONE`
-      - 0
-      - No power-source flag is active.
-    - - `StampTimerPower2.POWER_SOURCE_5VIN`
-      - 1
-      - 5VIN / USB input is active.
-    - - `StampTimerPower2.POWER_SOURCE_5VINOUT`
-      - 2
-      - The bidirectional 5VINOUT input is active.
-    - - `StampTimerPower2.POWER_SOURCE_BATTERY`
-      - 4
-      - Battery input is active.
-    - - `StampTimerPower2.WAKE_SOURCE_TIMER`
-      - 1
-      - Timer wake.
-    - - `StampTimerPower2.WAKE_SOURCE_VIN`
-      - 2
-      - 5VIN insertion wake.
-    - - `StampTimerPower2.WAKE_SOURCE_POWER_BUTTON`
-      - 4
-      - Power-button wake.
-    - - `StampTimerPower2.WAKE_SOURCE_RESET_BUTTON`
-      - 8
-      - Reset-button wake.
-    - - `StampTimerPower2.WAKE_SOURCE_COMMAND_RESET`
-      - 16
-      - Command-reset wake.
-    - - `StampTimerPower2.WAKE_SOURCE_GPIO`
-      - 32
-      - GPIO input wake.
-    - - `StampTimerPower2.WAKE_SOURCE_5V_INOUT`
-      - 64
-      - 5VINOUT event wake.
-    - - `StampTimerPower2.BUTTON_TIMING_CLICK`
-      - 0
-      - Single-click timing selector.
-    - - `StampTimerPower2.BUTTON_TIMING_DOUBLE`
-      - 1
-      - Double-click timing selector.
-    - - `StampTimerPower2.BUTTON_TIMING_LONG`
-      - 2
-      - Long-press timing selector.
-    - - `StampTimerPower2.TIMER_ACTION_STOP`
-      - 0
-      - Stop when the timer expires.
-    - - `StampTimerPower2.TIMER_ACTION_FLAG`
-      - 1
-      - Generate an event flag when the timer expires.
-    - - `StampTimerPower2.TIMER_ACTION_REBOOT`
-      - 2
-      - Reboot when the timer expires.
-    - - `StampTimerPower2.TIMER_ACTION_POWER_ON`
-      - 3
-      - Power on when the timer expires.
-    - - `StampTimerPower2.TIMER_ACTION_POWER_OFF`
-      - 4
-      - Power off when the timer expires.
-    - - `StampTimerPower2.IRQ_GROUP_GPIO`
-      - 0
-      - irq group gpio
-    - - `StampTimerPower2.IRQ_GROUP_SYSTEM`
-      - 1
-      - irq group system
-    - - `StampTimerPower2.IRQ_GROUP_BUTTON`
-      - 2
-      - irq group button
-    - - `StampTimerPower2.WAKE_EDGE_FALLING`
-      - 0
-      - wake edge falling
-    - - `StampTimerPower2.WAKE_EDGE_RISING`
-      - 1
-      - wake edge rising
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `StampTimerPower2.PIN_FUNCTION_GPIO` | 0 | Normal GPIO function. |
+| `StampTimerPower2.PIN_FUNCTION_IRQ` | 1 | Active-low IRQ output function. |
+| `StampTimerPower2.PIN_FUNCTION_WAKE` | 2 | Power-off wake input function. |
+| `StampTimerPower2.PIN_FUNCTION_OTHER` | 3 | ADC, PWM, NeoPixel, or another alternate function. |
+| `StampTimerPower2.GPIO_MODE_IN` | 0 | Digital input mode. |
+| `StampTimerPower2.GPIO_MODE_OUT` | 1 | Push-pull output mode. |
+| `StampTimerPower2.GPIO_MODE_OPEN_DRAIN` | 2 | Open-drain output mode. |
+| `StampTimerPower2.GPIO_PULL_NONE` | 0 | No internal pull resistor. |
+| `StampTimerPower2.GPIO_PULL_UP` | 1 | Internal pull-up enabled. |
+| `StampTimerPower2.GPIO_PULL_DOWN` | 2 | Internal pull-down enabled. |
+| `StampTimerPower2.DRIVE_PUSH_PULL` | 0 | Push-pull drive. |
+| `StampTimerPower2.DRIVE_OPEN_DRAIN` | 1 | Open-drain drive. |
+| `StampTimerPower2.POWER_SOURCE_NONE` | 0 | No power-source flag is active. |
+| `StampTimerPower2.POWER_SOURCE_5VIN` | 1 | 5VIN / USB input is active. |
+| `StampTimerPower2.POWER_SOURCE_5VINOUT` | 2 | The bidirectional 5VINOUT input is active. |
+| `StampTimerPower2.POWER_SOURCE_BATTERY` | 4 | Battery input is active. |
+| `StampTimerPower2.WAKE_SOURCE_TIMER` | 1 | Timer wake. |
+| `StampTimerPower2.WAKE_SOURCE_VIN` | 2 | 5VIN insertion wake. |
+| `StampTimerPower2.WAKE_SOURCE_POWER_BUTTON` | 4 | Power-button wake. |
+| `StampTimerPower2.WAKE_SOURCE_RESET_BUTTON` | 8 | Reset-button wake. |
+| `StampTimerPower2.WAKE_SOURCE_COMMAND_RESET` | 16 | Command-reset wake. |
+| `StampTimerPower2.WAKE_SOURCE_GPIO` | 32 | GPIO input wake. |
+| `StampTimerPower2.WAKE_SOURCE_5V_INOUT` | 64 | 5VINOUT event wake. |
+| `StampTimerPower2.BUTTON_TIMING_CLICK` | 0 | Single-click timing selector. |
+| `StampTimerPower2.BUTTON_TIMING_DOUBLE` | 1 | Double-click timing selector. |
+| `StampTimerPower2.BUTTON_TIMING_LONG` | 2 | Long-press timing selector. |
+| `StampTimerPower2.TIMER_ACTION_STOP` | 0 | Stop when the timer expires. |
+| `StampTimerPower2.TIMER_ACTION_FLAG` | 1 | Generate an event flag when the timer expires. |
+| `StampTimerPower2.TIMER_ACTION_REBOOT` | 2 | Reboot when the timer expires. |
+| `StampTimerPower2.TIMER_ACTION_POWER_ON` | 3 | Power on when the timer expires. |
+| `StampTimerPower2.TIMER_ACTION_POWER_OFF` | 4 | Power off when the timer expires. |
+| `StampTimerPower2.IRQ_GROUP_GPIO` | 0 | irq group gpio |
+| `StampTimerPower2.IRQ_GROUP_SYSTEM` | 1 | irq group system |
+| `StampTimerPower2.IRQ_GROUP_BUTTON` | 2 | irq group button |
+| `StampTimerPower2.WAKE_EDGE_FALLING` | 0 | wake edge falling |
+| `StampTimerPower2.WAKE_EDGE_RISING` | 1 | wake edge rising |
 
 Combine EVENT flags with bitwise OR for add_event_cb(). The namespace refers to the existing driver constants without copying values.
 
-    - - Constant
-      - Value
-      - Meaning
-    - - `StampTimerPower2.EVENT.GPIO0_CHANGE`
-      - 0x1
-      - gpio0 change
-    - - `StampTimerPower2.EVENT.GPIO1_CHANGE`
-      - 0x2
-      - gpio1 change
-    - - `StampTimerPower2.EVENT.GPIO2_CHANGE`
-      - 0x4
-      - gpio2 change
-    - - `StampTimerPower2.EVENT.GPIO3_CHANGE`
-      - 0x8
-      - gpio3 change
-    - - `StampTimerPower2.EVENT.GPIO4_CHANGE`
-      - 0x10
-      - gpio4 change
-    - - `StampTimerPower2.EVENT.VIN_INSERT`
-      - 0x20
-      - vin insert
-    - - `StampTimerPower2.EVENT.VIN_REMOVE`
-      - 0x40
-      - vin remove
-    - - `StampTimerPower2.EVENT.VINOUT_INSERT`
-      - 0x80
-      - vinout insert
-    - - `StampTimerPower2.EVENT.VINOUT_REMOVE`
-      - 0x100
-      - vinout remove
-    - - `StampTimerPower2.EVENT.BATTERY_INSERT`
-      - 0x200
-      - battery insert
-    - - `StampTimerPower2.EVENT.BATTERY_REMOVE`
-      - 0x400
-      - battery remove
-    - - `StampTimerPower2.EVENT.BUTTON_CLICK`
-      - 0x800
-      - button click
-    - - `StampTimerPower2.EVENT.WAKE`
-      - 0x1000
-      - wake
-    - - `StampTimerPower2.EVENT.BUTTON_DOUBLE`
-      - 0x2000
-      - button double
-    - - `StampTimerPower2.EVENT.ALL`
-      - 0x3fff
-      - all
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `StampTimerPower2.EVENT.GPIO0_CHANGE` | 0x1 | gpio0 change |
+| `StampTimerPower2.EVENT.GPIO1_CHANGE` | 0x2 | gpio1 change |
+| `StampTimerPower2.EVENT.GPIO2_CHANGE` | 0x4 | gpio2 change |
+| `StampTimerPower2.EVENT.GPIO3_CHANGE` | 0x8 | gpio3 change |
+| `StampTimerPower2.EVENT.GPIO4_CHANGE` | 0x10 | gpio4 change |
+| `StampTimerPower2.EVENT.VIN_INSERT` | 0x20 | vin insert |
+| `StampTimerPower2.EVENT.VIN_REMOVE` | 0x40 | vin remove |
+| `StampTimerPower2.EVENT.VINOUT_INSERT` | 0x80 | vinout insert |
+| `StampTimerPower2.EVENT.VINOUT_REMOVE` | 0x100 | vinout remove |
+| `StampTimerPower2.EVENT.BATTERY_INSERT` | 0x200 | battery insert |
+| `StampTimerPower2.EVENT.BATTERY_REMOVE` | 0x400 | battery remove |
+| `StampTimerPower2.EVENT.BUTTON_CLICK` | 0x800 | button click |
+| `StampTimerPower2.EVENT.WAKE` | 0x1000 | wake |
+| `StampTimerPower2.EVENT.BUTTON_DOUBLE` | 0x2000 | button double |
+| `StampTimerPower2.EVENT.ALL` | 0x3fff | all |
 
 ### Methods
 

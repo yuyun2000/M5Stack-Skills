@@ -19,7 +19,7 @@ that provider's settings and terms.
   queries may be logged for service maintenance. Retention and access are
   controlled by the service operator.
 - The firmware query CLI sends search filters and public catalog queries to
-  `https://burner.m5stack.com`. Public queries do not require account tokens.
+  `https://burner.m5stack.com`. All automated public catalog queries open a fresh browser context. The site initializes an anonymous session. The CLI uses no saved browser profile or account token.
 - Optional weather examples call external weather and IP-location services;
   inspect the specific example before running it.
 - Installation through the third-party skills CLI can send installation

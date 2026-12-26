@@ -12,7 +12,7 @@ a `SKILL.md` entry point and the references, scripts, or examples it needs.
 | --- | --- | --- |
 | [uiflow2-coder](skills/uiflow2-coder/SKILL.md) | Write, debug, and review UIFlow2 MicroPython using bundled official API documentation and curated examples. | No network needed to read the bundled docs; Bash or PowerShell for optional search helpers. |
 | [uiflow2-ui-designer](skills/uiflow2-ui-designer/SKILL.md) | Design and improve M5Stack screens, dashboards, animations, and embedded interactions. | Install `uiflow2-coder` alongside it for API references. |
-| [m5stack-firmware-query](skills/m5stack-firmware-query/SKILL.md) | Search public M5Burner firmware, devices, versions, rankings, and recommendations. | Python 3.10+ and access to `https://burner.m5stack.com`; no API key needed. |
+| [m5stack-firmware-query](skills/m5stack-firmware-query/SKILL.md) | Search public M5Burner firmware, devices, versions, rankings, and recommendations. | Python 3.10+, [Playwright and Chrome or Chromium](skills/m5stack-firmware-query/SKILL.md#setup-and-availability) for the public catalog. This includes UIFlow2 latest. Compatible GET deployments can use the standard library. |
 | [m5stack-assistant](skills/m5stack-assistant/SKILL.md) | Answer product, pinout, compatibility, development, and troubleshooting questions from official sources. | M5Stack public MCP; Node.js 18+ for the optional search CLI. |
 
 The UIFlow2 packages target UIFlow2 MicroPython. Hardware availability, firmware
@@ -84,13 +84,11 @@ automatically configure its MCP dependency.
 
 ## Configure M5Stack MCP
 
-For `m5stack-assistant`, connect your MCP-capable client to the public SSE endpoint:
+For `m5stack-assistant`, use Streamable HTTP at `https://mcp.m5stack.com/mcp`.
+Existing SSE clients and the bundled search CLI use `https://mcp.m5stack.com/sse`.
+The skills follow the language of your question. Product names and API identifiers stay exact.
 
-```text
-https://mcp.m5stack.com/sse
-```
-
-Use the client's remote MCP/SSE configuration and confirm that
+After connecting, confirm that
 `knowledge_search`, `knowledge_answer`, and `knowledge_feedback` are available.
 The included Node.js CLI connects directly and only calls `knowledge_search`.
 Queries and feedback leave your machine; omit credentials, Wi-Fi passwords,
@@ -124,6 +122,8 @@ are not proof of real-device execution or visual correctness.
 The initial packages were retrieved from M5Stack Skill Hub on **2026-10-08**.
 `uiflow2-coder` was refreshed on **2026-10-30** for release **0.1.1**, adding
 controller/driver documentation and display API/rotation guidance.
+`m5stack-assistant` was refreshed on **2026-11-16** for bounded paginated search,
+relevance ranking, chip-result interleaving and matching CLI support.
 [skills-lock.json](skills-lock.json) records the source timestamps, archive and
 content hashes, file counts, and public-package adjustments. It contains no
 private service addresses or Hub comments. These are snapshots, not live docs.

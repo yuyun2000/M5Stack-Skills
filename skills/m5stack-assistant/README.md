@@ -1,60 +1,37 @@
-# M5Stack Assistant Skill
+# M5Stack Assistant
 
-M5Stack 官方 MCP 检索辅助 skill。核心规则：先查官方 MCP，再基于结果回答。
+Use the official M5Stack documentation service to verify product details, wiring and development APIs. The assistant replies in the language of the question. 中文提问时会用中文回答。
 
-## 包含内容
+## Connect
 
-```
-m5stack-assistant/
-├── SKILL.md
-├── m5-search.mjs
-├── references/
-│   └── quick-reference.md
-└── scripts/
-    ├── mcp.mjs
-    └── mcp.js
-```
+Use Streamable HTTP at `https://mcp.m5stack.com/mcp` or keep your existing SSE connection at `https://mcp.m5stack.com/sse`. The MCP client exposes `knowledge_search`, `knowledge_answer` and `knowledge_feedback`. The bundled Node.js 18+ helpers use SSE for search only.
 
-## 快速查询
+Queries, questions and feedback may be logged. Remove credentials and personal data. Submit reports for human review only when authorized.
+
+## Search from this directory
 
 ```bash
-node m5-search.mjs "M5Stack CoreS3 引脚定义" --filter product
-node m5-search.mjs "M5StickC Plus Arduino 按键示例" --filter arduino
-node m5-search.mjs "ESP32-S3 寄存器说明" --chip
+node m5-search.mjs --help
+node m5-search.mjs "CoreS3 Port A pinout" --filter product
+node m5-search.mjs "M5StickC Plus button example" --filter arduino
+node m5-search.mjs "ESP32-S3 registers" --chip
+node m5-search.mjs "CoreS3 引脚定义" --filter product
 ```
 
-参数：
+Use `--filter` with `product`, `product_no_eol`, `program`, `arduino`, `uiflow`, `esp-idf` or `esphome`. Add `--chip` for datasheet excerpts. When evidence is missing and `has_more` is true, use the printed continuation command with `--offset` set to the previous `next_offset`. Keep the query and filters identical.
 
-- `--filter <类型>`：可选，`product` / `product_no_eol` / `program` / `arduino` / `uiflow` / `esp-idf` / `esphome`。
-- `--chip`：额外检索芯片数据手册相关内容。
-
-## 代码调用
+## Search from JavaScript
 
 ```javascript
 import { mcpSearch } from './scripts/mcp.mjs';
 
-const result = await mcpSearch('M5Stack CoreS3 规格参数', {
+const result = await mcpSearch('CoreS3 Port A pinout', {
   filter_type: 'product',
   is_chip: false,
+  offset: 0,
 });
 ```
 
-## 推荐过滤策略
+CommonJS clients can use `require('./scripts/mcp.js')`. The structured result includes `offset`, `next_offset`, `returned_chars`, `total_chars` and `has_more`. The default page limit is 12,000 characters.
 
-| 场景 | filter_type |
-| --- | --- |
-| 产品规格、尺寸、接口、SKU、供电、电气特性 | `product` |
-| 只看在售产品 | `product_no_eol` |
-| Arduino 代码、API、示例 | `arduino` |
-| UIFlow / UIFlow2 / MicroPython | `uiflow` |
-| ESP-IDF 组件、示例、配置 | `esp-idf` |
-| ESPHome 配置 | `esphome` |
-| Home Assistant / ESPHome 与 M5 产品搭配 | 先 `product`，再 `esphome` |
-| 故障排除、FAQ | `product` 或 `program` |
-
-## 降级方案
-
-MCP 不可用时，说明服务暂不可用，并建议查看：
-
-- 官方文档：https://docs.m5stack.com
-- 官方 GitHub：https://github.com/m5stack
+See [tool selection and filters](SKILL.md) for examples. When the service is unavailable, consult the [official documentation](https://docs.m5stack.com) and [M5Stack repositories](https://github.com/m5stack).

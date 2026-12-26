@@ -1,20 +1,10 @@
 #!/usr/bin/env node
-/**
- * M5Stack MCP 客户端 - 简单可靠版
- * 基于成功测试的代码
- */
-
+// M5Stack documentation search over legacy MCP SSE.
 const https = require('https');
 const { URL } = require('url');
 const { TextDecoder } = require('util');
 
-/**
- * 简单的 MCP 查询函数 - 一键查询 M5Stack 知识库
- *
- * @param {string} query - 查询内容
- * @param {object} options - 选项 {is_chip, filter_type}
- * @returns {Promise<object>} 查询结果
- */
+/** Search the M5Stack knowledge base with optional is_chip, filter_type and offset. */
 async function mcpSearch(query, options = {}) {
   return new Promise((resolve, reject) => {
     const searchArguments = buildSearchArguments(query, options);
@@ -23,109 +13,77 @@ async function mcpSearch(query, options = {}) {
     let result = null;
     let initialized = false;
     let toolsListed = false;
-    let searchSent = false;
     let timeout = null;
 
-    // 1. 连接 SSE
     const sseUrl = new URL('https://mcp.m5stack.com/sse');
-    // 多字节 UTF-8 字符可能被拆到两个网络分块中，必须用流式解码器跨分块
-    // 拼接；逐块 chunk.toString() 会把拆开的字节替换成 U+FFFD。
     const decoder = new TextDecoder('utf-8');
     sseConnection = https.get(sseUrl, (res) => {
+      if (res.statusCode !== 200) {
+        cleanup();
+        reject(new Error(`SSE connection failed (HTTP ${res.statusCode})`));
+        return;
+      }
       let data = '';
-
+      res.on('error', fail);
       res.on('data', (chunk) => {
+        // Wait for both the complete UTF-8 sequence and the SSE event terminator.
         data += decoder.decode(chunk, { stream: true });
-
-        // 处理收到的数据
-        if (!messageEndpoint && data.includes('event: endpoint')) {
-          // 找到 endpoint
-          const lines = data.split('\n');
-          for (let i = 0; i < lines.length; i++) {
-            if (lines[i].startsWith('event: endpoint')) {
-              if (i + 1 < lines.length && lines[i+1].startsWith('data:')) {
-                messageEndpoint = lines[i+1].replace('data:', '').trim();
-
-                // 发送 initialize
-                sendJsonRpc(1, 'initialize', {
-                  protocolVersion: '2024-11-05',
-                  capabilities: {},
-                  clientInfo: { name: 'simple-mcp-client', version: '1.0.0' }
-                });
+        const events = data.split(/\r?\n\r?\n/);
+        data = events.pop();
+        for (const event of events) {
+          const lines = event.split(/\r?\n/);
+          const body = lines.filter(line => line.startsWith('data:'))
+            .map(line => line.slice(5).trimStart()).join('\n');
+          if (!body) continue;
+          try {
+            if (!messageEndpoint && lines.some(line => /^event:\s*endpoint$/.test(line))) {
+              const endpoint = new URL(body, sseUrl);
+              if (endpoint.origin !== sseUrl.origin || !/^\/messages\/?$/.test(endpoint.pathname)) {
+                throw new Error('Invalid MCP message endpoint');
               }
+              messageEndpoint = endpoint;
+              sendJsonRpc(1, 'initialize', {
+                protocolVersion: '2024-11-05',
+                capabilities: {},
+                clientInfo: { name: 'simple-mcp-client', version: '1.0.0' }
+              });
+              continue;
             }
-          }
-        }
-
-        // 检查是否有 JSON-RPC 响应
-        if (messageEndpoint) {
-          // 检查 id=1 (initialize) 响应
-          if (!initialized && data.includes('"id":1')) {
-            initialized = true;
-            // 发送 tools/list
-            sendJsonRpc(2, 'tools/list', {});
-          }
-
-          // 检查 id=2 (tools/list) 响应
-          if (!toolsListed && data.includes('"id":2')) {
-            toolsListed = true;
-            // 发送 knowledge_search
-            sendJsonRpc(3, 'tools/call', {
-              name: 'knowledge_search',
-              arguments: searchArguments
-            });
-            searchSent = true;
-          }
-
-          // 检查 id=3 (knowledge_search) 响应
-          if (searchSent && data.includes('"id":3')) {
-            // 找到结果！
-            try {
-              // 提取 id=3 的响应
-              const lines = data.split('\n');
-              let jsonStr = '';
-              let inMessage = false;
-
-              for (let i = 0; i < lines.length; i++) {
-                if (lines[i].startsWith('event: message')) {
-                  inMessage = true;
-                } else if (inMessage && lines[i].startsWith('data:')) {
-                  jsonStr = lines[i].replace('data:', '').trim();
-                  // 检查是不是 id=3 的
-                  if (jsonStr.includes('"id":3')) {
-                    const json = JSON.parse(jsonStr);
-                    result = json.result;
-                    // 成功！
-                    cleanup();
-                    resolve(result);
-                    return;
-                  } else {
-                    inMessage = false;
-                  }
-                }
-              }
-            } catch (e) {
-              // 解析失败，继续等
+            if (!messageEndpoint) continue;
+            const reply = JSON.parse(body);
+            if (reply.error) throw new Error(`MCP request failed (${reply.error.code})`);
+            if (reply.id === 1 && !initialized) {
+              initialized = true;
+              sendJsonRpc(2, 'tools/list', {});
+            } else if (reply.id === 2 && initialized && !toolsListed) {
+              toolsListed = true;
+              sendJsonRpc(3, 'tools/call', {
+                name: 'knowledge_search', arguments: searchArguments
+              });
+            } else if (reply.id === 3 && toolsListed) {
+              result = reply.result;
+              if (!result || result.isError) throw new Error('M5Stack search failed');
+              cleanup();
+              resolve(result);
+              return;
             }
+          } catch (error) {
+            fail(error);
+            return;
           }
         }
       });
-
       res.on('end', () => {
-        data += decoder.decode();
-        if (!result) {
-          cleanup();
-          reject(new Error('连接关闭，未收到结果'));
-        }
+        if (!result) fail(new Error('Connection closed before a result arrived'));
       });
     });
+    sseConnection.on('error', fail);
 
-    sseConnection.on('error', (e) => {
+    function fail(error) {
       cleanup();
-      reject(e);
-    });
+      reject(error);
+    }
 
-    // 发送 JSON-RPC 请求
     function sendJsonRpc(id, method, params) {
       const postData = JSON.stringify({
         jsonrpc: '2.0',
@@ -134,7 +92,7 @@ async function mcpSearch(query, options = {}) {
         params: params
       });
 
-      const url = new URL('https://mcp.m5stack.com' + messageEndpoint);
+      const url = messageEndpoint;
       const options = {
         method: 'POST',
         headers: {
@@ -143,16 +101,18 @@ async function mcpSearch(query, options = {}) {
         }
       };
 
-      const req = https.request(url, options, () => {});
-      req.on('error', (e) => {
-        cleanup();
-        reject(e);
+      const req = https.request(url, options, (response) => {
+        response.resume();
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          fail(new Error(`MCP request failed (HTTP ${response.statusCode})`));
+        }
       });
+      req.setTimeout(30000, () => req.destroy(new Error('MCP request timed out')));
+      req.on('error', fail);
       req.write(postData);
       req.end();
     }
 
-    // 清理
     function cleanup() {
       if (timeout) {
         clearTimeout(timeout);
@@ -164,10 +124,9 @@ async function mcpSearch(query, options = {}) {
       }
     }
 
-    // 30秒超时
     timeout = setTimeout(() => {
       cleanup();
-      reject(new Error('查询超时'));
+      reject(new Error('Search timed out'));
     }, 30000);
   });
 }
@@ -180,24 +139,31 @@ function buildSearchArguments(query, options = {}) {
   if (options.filter_type) {
     args.filter_type = options.filter_type;
   }
+  if (options.offset !== undefined) {
+    const offset = Number(options.offset);
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+      throw new TypeError('offset must be a non-negative safe integer');
+    }
+    args.offset = offset;
+  }
   return args;
 }
 
-// 如果直接运行，演示使用方法
+// Standalone example
 if (require.main === module) {
   (async () => {
-    console.log('🦾 M5Stack MCP 知识库查询演示');
+    console.log('🦾 M5Stack MCP search demo');
     console.log('='.repeat(50));
 
     try {
-      console.log('\n🔍 查询: M5Stack CoreS3');
+      console.log('\n🔍 Query: M5Stack CoreS3');
       const result = await mcpSearch('M5Stack CoreS3', { filter_type: 'product' });
 
-      console.log('\n✅ 查询结果:');
+      console.log('\n✅ Results:');
       console.log(JSON.stringify(result, null, 2));
 
     } catch (e) {
-      console.error('❌ 错误:', e);
+      console.error('❌ Error:', e);
     }
   })();
 }

@@ -31,6 +31,18 @@ Below is the detailed support for Speaker on the host:
      StickC PLUS2                       S     |
      TOUGH            S                       |
 
+Additional controller support:
+
+| Controller | Speaker path |
+| --- | --- |
+| StopWatch | ES8311 codec and AW8737A amplifier; `M5.Speaker`. |
+| StickS3 | ES8311 codec and AW8737A amplifier; `M5.Speaker`. |
+
+Upload `poweron_2_5s.wav` to
+`/flash/res/audio/` before running the example, or change its path to an
+existing compatible WAV. See
+[Resource Files and Paths](../quick-reference/resource-files.md).
+
 Micropython Example:
 
 ```python
@@ -92,6 +104,9 @@ if __name__ == "__main__":
 > Note: Speaker is registered in the `M5` module, **not** in the `hardware`
 > module. Use `from M5 import *` to make `Speaker` available. Do not
 > write `from hardware import Speaker`.
+> Note: The built-in PWM buzzers on CoreMatrix and ToughC5 support one tone at
+> a time through `tone()`. They cannot play PCM or WAV audio. The mixing
+> and queue descriptions below apply to devices with PCM playback.
 
 ## Methods
 
@@ -121,14 +136,14 @@ if __name__ == "__main__":
 
             Python:
 ```python
-Speaker.config("pin_data_in")
+Speaker.config("sample_rate")
 ```
 
         Set property:
 
             Python:
 ```python
-Speaker.config(pin_data_in=1)
+Speaker.config(sample_rate=44100)
 ```
 
 ### `Speaker.begin() -> bool`
@@ -147,12 +162,15 @@ Speaker.config(pin_data_in=1)
 
     Check if the Speaker is enabled. Returns a boolean value.
 
-### `Speaker.isPlaying([channel]) -> bool`
+### `Speaker.isPlaying([channel]) -> bool|int`
 
-    Check if the Speaker is playing sound. Returns a boolean value.
+    Check if the Speaker is playing sound. Without `channel`, returns a
+    boolean value.
 
-    If the parameter `channel` is provided, it checks the playback status of
-    the specified channel. `channel` accepts values from 0 to 7.
+    With a virtual channel number (0 to 7), the result is an integer.
+    For PCM playback, `0` means idle, `1` means one slot is occupied,
+    and `2` means both slots are occupied. On CoreMatrix and ToughC5,
+    the built-in buzzer reports only `0` (idle) or `1` (playing).
 
 ### `Speaker.getPlayingChannels() -> int`
 
@@ -161,6 +179,11 @@ Speaker.config(pin_data_in=1)
 ### `Speaker.setVolume(volume: int) -> None`
 
     Set the master volume level for audio output. `volume` accepts volume levels from 0 to 255.
+
+    The 0~255 range is not checked or clamped: the underlying volume is an
+    unsigned 8-bit value. For example, `setVolume(300)` stores 44,
+    and `setVolume(-1)` stores 255. Validate the range before calling;
+    this differs from `setVolumePercentage()`, which clamps its ratio.
 
 ### `Speaker.getVolume() -> int`
 
@@ -196,7 +219,7 @@ Speaker.config(pin_data_in=1)
     Stop sound output. If `channel` is not specified, stop sound output for
     all channels. `channel` accepts values from 0 to 7.
 
-### `Speaker.tone(frequency, duration[, channel[, stop_current_sound]]) -> None`
+### `Speaker.tone(frequency: int, duration: int, channel: int = 0, stop_current_sound: bool = True) -> None`
 
     Play a simple tone.
 
@@ -204,40 +227,112 @@ Speaker.config(pin_data_in=1)
 
         - `frequency` is the frequency of the tone in Hz.
         - `duration` is the duration of the tone in milliseconds.
-        - `channel` is the channel to play, ranging from 0 to 7. By default, it is -1, which means using an available channel.
-        - `stop_current_sound` controls whether to wait for the previous audio playback to finish. If True, start the new output without waiting for the current output to finish.
+        - `channel` selects a virtual channel (0 to 7). The default is `0`.
+        - `stop_current_sound` defaults to `True`, so a new tone interrupts
+          the current sound on that channel. On devices with PCM playback,
+          set it to `False` to queue the tone instead.
 
-### `Speaker.playRaw(wav_data: bytes|bytearray[, sample_rate: int[, stereo: bool[, repeat: int[, channel: int[, stop_current_sound: bool]]]]]) -> bool`
+### `Speaker.playRaw(raw: bytes  bytearray  array, rate: int = 44100, stereo: bool = False, repeat: int = 1, channel: int = -1, stop_current_sound: bool = False) -> bool`
 
-    Play PCM data.
+    Play raw PCM data. `playRaw` interprets the buffer as signed 16-bit
+    little-endian PCM. It does not parse a WAV header.
 
-    Parameters:
+> Note: For unsigned 8-bit PCM, use a WAV file with `playWav` or
+> `playWavFile`. Convert 24-bit PCM to signed 16-bit PCM first.
+    Mono samples are stored consecutively. With `stereo=True`, samples are
+    interleaved left/right (L, R, L, R, ...), so each frame is four bytes.
+    The buffer length should be a multiple of 2 bytes for mono and 4 bytes
+    for stereo.
 
-        - `wav_data` is the buffer of audio data.
-        - `sample_rate` is the sample rate of the audio data.
-        - `stereo` specifies if the audio is stereo.
-        - `repeat` is the number of times to repeat the audio. Default is 1.
-        - `channel` is the channel to play, ranging from 0 to 7. By default, it is -1, which means using an available channel.
-        - `stop_current_sound` controls whether to wait for the previous audio playback to finish. If True, start the new output without waiting for the current output to finish.
+    The audio task reads directly from `raw` without copying it. Keep the
+    buffer alive and unchanged until playback has finished or the channel
+    has stopped.
 
-### `Speaker.playWav(wav_data: bytes|bytearray[, repeat: int[, channel: int[, stop_current_sound: bool]]]) -> None`
-
-    Play audio data in WAV format. Requires passing the raw data of the entire audio file.
-
-    Parameters:
-
-        - `wav_data` is the buffer of audio data.
-        - `repeat` is the number of times to repeat the audio. Default is 1.
-        - `channel` is the channel to play, ranging from 0 to 7. By default, it is -1, which means using an available channel.
-        - `stop_current_sound` controls whether to wait for the previous audio playback to finish. If True, start the new output without waiting for the current output to finish.
-
-### `Speaker.playWavFile(path: str[, repeat: int[, channel: int[, stop_current_sound: bool]]]) -> None`
-
-    Play audio data in WAV format. Requires passing the raw data of the entire audio file.
+    Call `M5.begin()` before using the speaker. `playRaw` starts the
+    speaker if necessary, so calling `Speaker.begin()` is optional.
 
     Parameters:
 
-        - `path` is the path to the audio file.
-        - `repeat` is the number of times to repeat the audio. Default is 1.
-        - `channel` is the channel to play, ranging from 0 to 7. By default, it is -1, which means using an available channel.
-        - `stop_current_sound` controls whether to wait for the previous audio playback to finish. If True, start the new output without waiting for the current output to finish.
+        - `raw` holds the PCM samples, for example an `array("h")`.
+        - `rate` is the input sample rate in Hz. Use a positive value.
+          The default is `44100`. The speaker resamples the data to its
+          configured output rate.
+        - `stereo` defaults to `False` for mono. Set it to `True` for
+          interleaved left and right samples.
+        - `repeat` sets the total number of plays. The default is `1`.
+          Use `0` to loop indefinitely.
+        - `channel` selects one of eight virtual channels (0 to 7), which
+          are mixed into the output. It does not select the left or right
+          speaker. The default, `-1`, selects a free channel. If none is
+          free, the call returns `False`.
+        - `stop_current_sound` defaults to `False`. On a specified
+          channel, the new sound queues after the current one and the call
+          may wait for a free slot. Set it to `True` to replace the
+          current sound on that channel.
+
+> Note: When a sound loops indefinitely (`repeat=0`), a queued sound
+> cannot start while the loop continues, even if `playRaw` returned
+> `True`. To replace the loop, specify the same channel and pass
+> `stop_current_sound=True`.
+    Returns:
+
+        `True` if the request was accepted, `False` otherwise.
+
+    MicroPython Example:
+
+```python
+import math
+import M5
+from array import array
+
+M5.begin()
+
+sample_rate = 16000
+# 440 Hz, 100 ms of signed 16-bit mono PCM.
+samples = array("h", [
+    int(12000 * math.sin(2 * math.pi * 440 * i / sample_rate))
+    for i in range(sample_rate // 10)
+])
+if M5.Speaker.playRaw(
+    raw=samples,
+    rate=sample_rate,
+    stereo=False,
+    repeat=1,
+    channel=-1,
+    stop_current_sound=False,
+):
+    while M5.Speaker.isPlaying():
+        M5.update()
+else:
+    print("Playback request failed")
+```
+
+### `Speaker.playWav(wav_data: bytes | bytearray, repeat: int = 1, ch: int = 0, stop_current_sound: bool = True) -> None`
+
+    Play a complete WAV file from memory, including its header. Use
+    `playRaw` for headerless PCM.
+
+    Parameters:
+
+        - `wav_data` contains the complete WAV file. Keep the buffer alive
+          and unchanged until playback has finished or the channel has stopped.
+        - `repeat` sets the total number of plays. The default is `1`.
+          Use `0` to loop indefinitely.
+        - `ch` selects a virtual channel (0 to 7). The default is `0`.
+        - `stop_current_sound` defaults to `True`. Set it to `False`
+          to queue the sound instead of interrupting playback on that channel.
+
+### `Speaker.playWavFile(path: str, repeat: int = 1, ch: int = 0, stop_current_sound: bool = True) -> None`
+
+    Play an existing WAV file from the filesystem. The method does not
+    download the file.
+
+    Parameters:
+
+        - `path` is the path to the local WAV file.
+        - The current firmware accepts `repeat`, `ch` and
+          `stop_current_sound` but ignores all three. It streams the file
+          once on virtual channel `0` without interrupting the current sound.
+
+    To control repetition, the channel or interruption, load the complete
+    WAV file into memory and use `playWav()`.

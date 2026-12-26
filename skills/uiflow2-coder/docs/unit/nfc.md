@@ -279,70 +279,39 @@ nfc.rf_on()
 
         `str` — Resolved chip label from the identification logic in firmware; same strings as `TYPE_NAMES` in `driver/nfc.py`. `type_id` selects the row below (unknown or unclassified tags use `Unknown`).
 
-            - - `type_id`
-              - `type_name`
-            - - 0
-              - `Unknown`
-            - - 1
-              - `MIFARE_Classic_Mini`
-            - - 2
-              - `MIFARE_Classic_1K`
-            - - 3
-              - `MIFARE_Classic_2K`
-            - - 4
-              - `MIFARE_Classic_4K`
-            - - 5
-              - `MIFARE_Ultralight`
-            - - 6
-              - `MIFARE_Ultralight_EV1_1`
-            - - 7
-              - `MIFARE_Ultralight_EV1_2`
-            - - 8
-              - `MIFARE_Ultralight_Nano`
-            - - 9
-              - `MIFARE_UltralightC`
-            - - 10
-              - `NTAG_203`
-            - - 11
-              - `NTAG_210u`
-            - - 12
-              - `NTAG_210`
-            - - 13
-              - `NTAG_212`
-            - - 14
-              - `NTAG_213`
-            - - 15
-              - `NTAG_215`
-            - - 16
-              - `NTAG_216`
-            - - 17
-              - `ST25TA_512B`
-            - - 18
-              - `ST25TA_2K`
-            - - 19
-              - `ST25TA_16K`
-            - - 20
-              - `ST25TA_64K`
-            - - 21
-              - `ISO_14443_4`
-            - - 22
-              - `MIFARE_Plus_2K`
-            - - 23
-              - `MIFARE_Plus_4K`
-            - - 24
-              - `MIFARE_Plus_SE`
-            - - 25
-              - `MIFARE_DESFire_2K`
-            - - 26
-              - `MIFARE_DESFire_4K`
-            - - 27
-              - `MIFARE_DESFire_8K`
-            - - 28
-              - `MIFARE_DESFire_Light`
-            - - 29
-              - `NTAG_4XX`
-            - - 30
-              - `ISO_18092`
+| `type_id` | `type_name` |
+| --- | --- |
+| 0 | `Unknown` |
+| 1 | `MIFARE_Classic_Mini` |
+| 2 | `MIFARE_Classic_1K` |
+| 3 | `MIFARE_Classic_2K` |
+| 4 | `MIFARE_Classic_4K` |
+| 5 | `MIFARE_Ultralight` |
+| 6 | `MIFARE_Ultralight_EV1_1` |
+| 7 | `MIFARE_Ultralight_EV1_2` |
+| 8 | `MIFARE_Ultralight_Nano` |
+| 9 | `MIFARE_UltralightC` |
+| 10 | `NTAG_203` |
+| 11 | `NTAG_210u` |
+| 12 | `NTAG_210` |
+| 13 | `NTAG_212` |
+| 14 | `NTAG_213` |
+| 15 | `NTAG_215` |
+| 16 | `NTAG_216` |
+| 17 | `ST25TA_512B` |
+| 18 | `ST25TA_2K` |
+| 19 | `ST25TA_16K` |
+| 20 | `ST25TA_64K` |
+| 21 | `ISO_14443_4` |
+| 22 | `MIFARE_Plus_2K` |
+| 23 | `MIFARE_Plus_4K` |
+| 24 | `MIFARE_Plus_SE` |
+| 25 | `MIFARE_DESFire_2K` |
+| 26 | `MIFARE_DESFire_4K` |
+| 27 | `MIFARE_DESFire_8K` |
+| 28 | `MIFARE_DESFire_Light` |
+| 29 | `NTAG_4XX` |
+| 30 | `ISO_18092` |
 
 ### `user_memory`
 

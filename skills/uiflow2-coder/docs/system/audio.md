@@ -5,6 +5,12 @@ This module implements player and recorder
 - player: encapsulates the ADF esp_audio, support local and online resources.
 - recorder: record and encoding the voice into file.
 
+Create the recording directory and upload playback files before use.
+See [Resource Files and Paths](../quick-reference/resource-files.md)
+for ADF URI syntax. On StickS3, use `M5.Mic` and `M5.Speaker` for WAV
+recording and playback. ADF player and recorder operations raise `OSError`
+if codec/I2S initialization fails.
+
 Below is the detailed audio support for the host:
 
                       AW88298  ES7210  ES8311  I2S Philips  I2S PDM |

@@ -10,7 +10,9 @@ The default base URL is:
 https://burner.m5stack.com
 ```
 
-Set `M5BURNER_API_BASE_URL` or pass `--base-url` to use a compatible deployment. The CLI appends the route under `/api/v1`.
+Set `M5BURNER_API_BASE_URL` or pass `--base-url` to use a compatible deployment. For a compatible deployment, the CLI uses the original GET routes under `/api/v1`. The default website requires the public browser interface for most queries. The helper opens a fresh Playwright context, loads the requested pages, and reads only matching same-origin public catalog responses. The site initializes its own anonymous session. No browser profile, credential, or signed request is copied. The CLI keeps page data in memory for a single invocation.
+
+The website and compatible APIs have different coverage. The browser adapts page sizes and checks totals, identifiers and requested filters. It supports one scope at a time for categories, public version history, and up to ten entries for each chart. UIFlow2 uses browser navigation to its public JSON endpoint, which does not require a request signature. No production command falls back to Python HTTP. For compatible deployments only, `recommended` uses `GET /api/v1/firmwares/recommended` with `limit` and `comments` uses `GET /api/v1/firmwares/{firmwareId}/comments` with `pageNum` and `pageSize`. The public CLI offers 13 supported commands and uses 12 distinct business API paths; derived intent search and device suggestions reuse the list and detail routes, while ranking selects between two routes.
 
 ## Supported Routes
 
@@ -27,10 +29,8 @@ Set `M5BURNER_API_BASE_URL` or pass `--base-url` to use a compatible deployment.
 | `developer` | `GET /api/v1/developers/{developerId}` | `developerId` |
 | `developer-firmwares` | `GET /api/v1/developers/{developerId}/firmwares` | `developerId`, `keyword`, `categoryId`, `deviceId`, `pageNum`, `pageSize` |
 | `uiflow2` | `GET /api/v1/firmwares/uiflow2/latest` | none |
-| `recommended` | `GET /api/v1/firmwares/recommended` | `limit` |
 | `ranking --kind weekly` | `GET /api/v1/firmwares/rankings/weekly` | `limit` |
 | `ranking --kind all-time` | `GET /api/v1/firmwares/rankings/all-time` | `limit` |
-| `comments` | `GET /api/v1/firmwares/{firmwareId}/comments` | `firmwareId`, `pageNum`, `pageSize` |
 | `recommend-device` | aggregate of public GET routes | `deviceId` or `deviceName`, `limit`, `sampleSize`, `detailLimit` |
 
 The API also exposes a legacy UIFlow2 route, `/api/v1/firmwares/uiflow2/firmware`. It is intentionally not used by the CLI because the current `/latest` route provides direct CDN URLs.
@@ -39,7 +39,7 @@ Some deployments may leave `deviceSlug` empty or protect `/api/v1/devices/by-slu
 
 Verified production sort values for `GET /api/v1/firmwares` are `LATEST`, `MOST_DOWNLOADED`, and `MOST_LIKED`. Invalid guessed values such as `DOWNLOADS` or `MOST_COMMENTED` may return HTTP/API `400`.
 
-The production `recommended` route can validly return an empty list. For user-facing recommendation questions, prefer `recommend-device` over `recommended` because it combines catalog search, popularity, likes, and detail metadata for the requested device.
+Backend ranking limits are 50 for weekly rankings and 20 for all-time rankings; the website currently displays at most 10 per chart. For user-facing recommendation questions, use `recommend-device`, which combines catalog search, popularity, likes, and detail metadata for the requested device.
 
 ## Response Shapes
 
@@ -83,4 +83,4 @@ An HTTP `200` response with `code: 200` and an empty list is a valid no-result r
 
 ## Scope Boundary
 
-The public routes above do not require a Bearer token in the documented contract. Account, developer-editing, upload, review, admin, notification, follow/like, and private-share routes are outside this skill. Do not work around authentication or use a token supplied in chat.
+Use anonymous access for this skill. A public page may be available even when its standalone API requires authentication. Account, developer-editing, upload, review, admin, notification, follow/like, and private-share routes are outside this skill. Do not work around authentication or use a token supplied in chat.

@@ -15,7 +15,7 @@
     "com.openai": {
       "interface": {
         "displayName": "M5Stack Skills",
-        "shortDescription": "Code, design and research M5Stack projects",
+        "shortDescription": "Build with M5Stack hardware",
         "longDescription": "Four focused skills with bundled UIFlow2 documentation, curated examples, read-only M5Burner discovery and public M5Stack MCP support. Published by yuyun2000.",
         "developerName": "yuyun2000",
         "category": "Developer Tools",

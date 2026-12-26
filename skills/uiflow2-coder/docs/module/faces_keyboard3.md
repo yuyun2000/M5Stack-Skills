@@ -143,36 +143,17 @@ faces_keyboard3.tick()
 
 Keyboard LED constants:
 
-    - - Constant
-      - Value
-      - Description
-    - - `LED_EFFECT_OFF`
-      - `0x00`
-      - Disable the preset effect
-    - - `LED_EFFECT_1`
-      - `0x01`
-      - Left LED stays on
-    - - `LED_EFFECT_2`
-      - `0x02`
-      - Left LED blinks slowly
-    - - `LED_EFFECT_3`
-      - `0x03`
-      - Left LED blinks quickly
-    - - `LED_EFFECT_4`
-      - `0x04`
-      - Right LED stays on
-    - - `LED_EFFECT_5`
-      - `0x05`
-      - Right LED blinks slowly
-    - - `LED_EFFECT_6`
-      - `0x06`
-      - Right LED blinks quickly
-    - - `LED_EFFECT_7`
-      - `0x07`
-      - Left and right LEDs alternate slowly
-    - - `LED_EFFECT_8`
-      - `0x08`
-      - Left and right LEDs alternate quickly
+| Constant | Value | Description |
+| --- | --- | --- |
+| `LED_EFFECT_OFF` | `0x00` | Disable the preset effect |
+| `LED_EFFECT_1` | `0x01` | Left LED stays on |
+| `LED_EFFECT_2` | `0x02` | Left LED blinks slowly |
+| `LED_EFFECT_3` | `0x03` | Left LED blinks quickly |
+| `LED_EFFECT_4` | `0x04` | Right LED stays on |
+| `LED_EFFECT_5` | `0x05` | Right LED blinks slowly |
+| `LED_EFFECT_6` | `0x06` | Right LED blinks quickly |
+| `LED_EFFECT_7` | `0x07` | Left and right LEDs alternate slowly |
+| `LED_EFFECT_8` | `0x08` | Left and right LEDs alternate quickly |
 
 In Normal mode, `KEY_BACKSPACE` is `0x08`, `KEY_ENTER` is `0x0D`, and
 `KEY_DELETE` is `0x7F`. LED effects and manual LED states are available

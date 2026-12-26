@@ -93,39 +93,16 @@ faces_calculator3.tick()
 
 Calculator key constants:
 
-    - - Constant
-      - Value
-      - Key
-    - - `KEY_BACKSPACE`
-      - `0x08`
-      - Backspace
-    - - `KEY_ENTER`
-      - `0x0D`
-      - Enter
-    - - `KEY_AC`
-      - `0x41`
-      - All clear
-    - - `KEY_MEMORY`
-      - `0x4D`
-      - Memory
-    - - `KEY_PERCENT`
-      - `0x25`
-      - Percent
-    - - `KEY_DIVIDE`
-      - `0x2F`
-      - Divide
-    - - `KEY_MULTIPLY`
-      - `0x2A`
-      - Multiply
-    - - `KEY_MINUS`
-      - `0x2D`
-      - Minus
-    - - `KEY_PLUS`
-      - `0x2B`
-      - Plus
-    - - `KEY_SIGN`
-      - `0x60`
-      - Sign
-    - - `KEY_EQUAL`
-      - `0x3D`
-      - Equal
+| Constant | Value | Key |
+| --- | --- | --- |
+| `KEY_BACKSPACE` | `0x08` | Backspace |
+| `KEY_ENTER` | `0x0D` | Enter |
+| `KEY_AC` | `0x41` | All clear |
+| `KEY_MEMORY` | `0x4D` | Memory |
+| `KEY_PERCENT` | `0x25` | Percent |
+| `KEY_DIVIDE` | `0x2F` | Divide |
+| `KEY_MULTIPLY` | `0x2A` | Multiply |
+| `KEY_MINUS` | `0x2D` | Minus |
+| `KEY_PLUS` | `0x2B` | Plus |
+| `KEY_SIGN` | `0x60` | Sign |
+| `KEY_EQUAL` | `0x3D` | Equal |

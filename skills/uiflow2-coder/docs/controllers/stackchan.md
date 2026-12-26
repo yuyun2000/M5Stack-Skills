@@ -28,13 +28,69 @@ text respectively.
 
 ## Board Features
 
-StackChan supports the following built-in functions and board peripherals:
+StackChan is built around the M5Stack CoreS3 controller board, so the CoreS3
+peripherals are available in addition to the robot-specific hardware:
 
-- Servo head calibration, angle, torque, PWM, and servo power control.
-- RGB strip output, touch input, and battery voltage, current, and power monitoring.
-- [NFC](../unit/nfc.md) tag detection and read/write operations.
+- [Display](../hardware/display.md): 2.0-inch, 320 x 240 color LCD
+  (ILI9342C/ILI9342E).
+- [Touch](../hardware/touch.md): Capacitive touch screen (FT5x06) and a
+  three-zone head touch panel (Si12T).
+- Power and reset buttons; the power button is available as `M5.BtnPWR`.
+- [IMU](../hardware/imu.md): BMI270 accelerometer and gyroscope
+  (`Imu.getAccel()` and `Imu.getGyro()`) and BMM150 magnetometer
+  (`Imu.getMag()`).
+- [ALS](../hardware/als.md): LTR-553ALS-WA ambient light sensor.
+- [Camera](../advanced/camera.md): GC0308 camera.
+- [Speaker](../hardware/speaker.md) playback (AW88298, 1 W) and dual
+  [microphone](../hardware/mic.md) recording (ES7210).
+- BM8563 real-time clock.
+- [Power](../system/power.md): AXP2101 battery, charging, and output power
+  management.
+- microSD card access through `hardware.SDCard`.
+- Both head servos support angle control, torque control and zero calibration.
+  Only the X axis supports PWM via `set_servo_x_pwm()`.
+- Two RGB strips with 12 LEDs in total, INA226 battery voltage/current/power
+  monitoring, and M5IOE1 I/O expansion.
+- [Onboard NFC](../hardware/nfc.md)_ (ST25R3916) for detecting, reading and writing tags.
 - [Infrared](../hardware/ir.md) transmit and receive.
+- Grove (PORT.A, PORT.B, PORT.C) and M-BUS expansion interfaces.
 
+## microSD card
+
+Insert the card with StackChan powered off. After startup, mount the card
+explicitly with `hardware.SDCard`. StackChan shares the SPI bus between
+the display and the card, so use the slot and pins shown below.
+
+```python
+import os
+from hardware import SDCard
+
+SDCard(slot=3, sck=36, miso=35, mosi=37, cs=4)
+print(os.listdir("/sd"))
+```
+On success, `hardware.SDCard` mounts the card at `/sd` and returns
+`None`. The last line lists the directory to check that the card is readable.
+
+If the card is missing, or if initialization or mounting fails, the call
+can raise `OSError`. Check the card and the SPI pin settings first.
+
+Before changing cards, close all open files on the card and unmount it.
+
+```python
+import os
+
+os.umount("/sd")
+```
+If unmounting fails, leave the card in place and resolve the error.
+After a successful unmount, power off StackChan, change the card and mount
+it again after startup. StackChan does not handle hot swaps automatically.
+
+> Note: Each call to `hardware.SDCard` first tries to unmount `/sd`.
+> If nothing is mounted there, it may print `[Errno 22] EINVAL`,
+> skip deinitializing the previous interface and still try to mount
+> the card. This message alone does not mean the new mount failed.
+> Warning: Formatting erases all data on the card. Back up your files first.
+> If formatting is necessary, use a computer to create a FAT filesystem.
 ## MicroPython Example
 
 #### Servo zero calibration
@@ -825,8 +881,8 @@ if __name__ == "__main__":
 
 #### NFC
 
-This example demonstrates detecting NFC tags and displaying UID and tag type on screen.
-For the full **NFC Unit** API reference (`detect`, read/write, tag types, etc.), see [NFC Unit](../unit/nfc.md)_.
+This example uses the [onboard NFC](../hardware/nfc.md)_ reader to detect a tag
+and display its UID and type on the screen.
 
 ```python
 import os, sys, io
@@ -1111,14 +1167,14 @@ if __name__ == "__main__":
 
 ### `class hardware.stackchan.StackChan`
 
-    StackChan board driver: SCS serial servos on UART, RGB and servo power on M5IOE1, Si12T touch, INA226 (battery bus), and onboard NFC (`ST25R3916`) as `unit.nfc.NFCUnit`.
+    The StackChan driver controls the SCS servos over UART, RGB LEDs and servo power through the M5IOE1, the Si12T touch sensor, the INA226 battery monitor and the onboard ST25R3916 NFC reader.
 
     The class is a **singleton**; always construct with the same `i2c` and `uart` ids.
 
     - Parameter `i2c` (`int`): `I2C` peripheral id.
     - Parameter `uart` (`int`): `UART` id for the 1 Mbaud servo bus.
 
-    After init, the instance exposes `nfc` (a `unit.nfc.NFCUnit`—see [NFC Unit](../unit/nfc.md)_ for the complete API), `touch`, `i2c`, and low-level `servo` (`Scscl` instance) for advanced use.
+    After initialization, `sc.nfc` is a `driver.nfc.NFCReader` instance. Call `sc.nfc.detect()` to detect a tag. See [onboard NFC](../hardware/nfc.md)_ for an example. Use `sc.touch`, `sc.i2c` and `sc.servo` to access the touch sensor, the I2C bus and the low-level servo driver (`Scscl`).
 
     Module constants include `SERVO_ID_X` (`1`), `SERVO_ID_Y` (`2`) and related limits—also available as class attributes on `StackChan`.
 
@@ -1136,11 +1192,11 @@ sc.set_servo_zero()
 ```
 ### `set_servo_power(enable=True, settle_ms=None)`
 
-        Enable or disable servo rail power via the IO expander.
+        Switch the shared power supply for both servos on or off through the I/O expander.
 
         - Parameter `enable` (`bool`): Power on or off.
-        - Parameter `settle_ms` (`int`): Optional power-on wait time in milliseconds. If omitted,
-            the default is 500 ms.
+        - Parameter `settle_ms` (`int`): Wait time after switching power, in milliseconds. With `None`,
+            the wait is 1000 ms at power-on and 200 ms at power-off.
 
 ```python
 sc.set_servo_power(True)
@@ -1178,11 +1234,11 @@ sc.set_servo_angle(SERVO_ID_X, 0.0, 0, 50)
 ```python
 deg = sc.get_servo_angle(SERVO_ID_X)
 ```
-### `set_servo_x_pwm(value)`
+### `set_servo_x_pwm(pwm_out)`
 
         Run the **X** servo in PWM mode for continuous rotation. User range is **-100~100**; the sign selects rotation direction, and the magnitude sets drive strength.
 
-        - Parameter `value` (`int`): Signed PWM strength (clamped). Positive and negative values rotate in opposite directions; `0` stops output.
+        - Parameter `pwm_out` (`int`): The driver clamps the value to the range -100 to 100. The sign selects the direction. Use `0` to stop output.
 
 ```python
 sc.set_servo_x_pwm(50)
@@ -1217,9 +1273,9 @@ r, g, b = sc.get_rgb_color(0, 0)
 
         Read touch state (three logical slots).
 
-        - Parameter `index` (`int`): If `None`, return a list of three levels; if `0`, `1`, or `2`, return that slot's level.
-        - Returns: `OUTPUT_NONE`...`OUTPUT_HIGH` style values. A read failure returns
-            `OUTPUT_NONE` values so examples can safely index the result.
+        - Parameter `index` (`int`): With `None`, return a list of levels for all three touch zones. Use `0`, `1` or `2` to read a single zone.
+        - Returns: Touch levels range from `OUTPUT_NONE` to `OUTPUT_HIGH`.
+            If the read fails, each requested zone reports `OUTPUT_NONE`.
 
 ```python
 tp = sc.get_touch()
@@ -1229,7 +1285,7 @@ one = sc.get_touch(0)
 
         Bus voltage from the INA226 (volts).
 
-        - Returns: `float` or `None` if unavailable.
+        - Returns: The bus voltage in volts as a `float`.
 
 ```python
 v = sc.get_battery_voltage()
@@ -1238,16 +1294,16 @@ v = sc.get_battery_voltage()
 
         Current from the INA226 (A).
 
-        - Returns: `float` or `None`.
+        - Returns: The current in amperes as a `float`.
 
 ```python
 a = sc.get_battery_current()
 ```
 ### `get_battery_power()`
 
-        Power from the INA226 (W), when both voltage and current are valid.
+        Power from the INA226 (W).
 
-        - Returns: `float` or `None`.
+        - Returns: The power in watts as a `float`.
 
 ```python
 p = sc.get_battery_power()

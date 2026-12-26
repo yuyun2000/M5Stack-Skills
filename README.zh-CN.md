@@ -11,7 +11,7 @@ Agent Skill 仓库。每个 skill 都包含 `SKILL.md` 入口，以及使用时�
 | --- | --- | --- |
 | [uiflow2-coder](skills/uiflow2-coder/SKILL.md) | 基于内置官方 API 文档编写、调试、审查 UIFlow2 MicroPython 代码。 | 查阅内置文档无需联网；可选搜索脚本需要 Bash 或 PowerShell。 |
 | [uiflow2-ui-designer](skills/uiflow2-ui-designer/SKILL.md) | 设计、美化和优化屏幕、仪表盘、动画及嵌入式交互。 | 与 `uiflow2-coder` 并排安装，用其文档核对 API。 |
-| [m5stack-firmware-query](skills/m5stack-firmware-query/SKILL.md) | 查询 M5Burner 公开固件、设备、版本、榜单和推荐候选。 | Python 3.10+，能访问 `https://burner.m5stack.com`，无需 API key。 |
+| [m5stack-firmware-query](skills/m5stack-firmware-query/SKILL.md) | 查询 M5Burner 公开固件、设备、版本、榜单和推荐候选。 | Python 3.10+，公开目录需要 [Playwright 和 Chrome 或 Chromium](skills/m5stack-firmware-query/SKILL.md#setup-and-availability)。查询公开 UIFlow2 最新版本也需要浏览器。兼容的 GET 服务可用标准库。 |
 | [m5stack-assistant](skills/m5stack-assistant/SKILL.md) | 查官方资料，回答规格、引脚、兼容性、开发和故障排查问题。 | M5Stack 公开 MCP；可选查询 CLI 需要 Node.js 18+。 |
 
 UIFlow2 相关 skill 面向 UIFlow2 MicroPython。实际板卡能力、固件版本和 API 支持范围
@@ -78,13 +78,11 @@ PY
 
 ## 配置 M5Stack MCP
 
-使用 `m5stack-assistant` 时，在支持 MCP 的客户端中配置公开 SSE 地址：
+使用 `m5stack-assistant` 时，新客户端可连接 Streamable HTTP 地址 `https://mcp.m5stack.com/mcp`。
+已有 SSE 客户端及内置查询脚本可继续使用 `https://mcp.m5stack.com/sse`。
+四个技能按用户提问语言回答，保留产品型号和 API 原名。
 
-```text
-https://mcp.m5stack.com/sse
-```
-
-按客户端的远程 MCP/SSE 配置方式连接，并确认能看到 `knowledge_search`、
+连接后确认能看到 `knowledge_search`、
 `knowledge_answer` 和 `knowledge_feedback`。内置 Node.js 查询 CLI 可直接连接，
 但只封装 `knowledge_search`。查询和反馈会发到远端，请勿传入凭据、Wi-Fi 密码、
 客户数据等敏感内容。
